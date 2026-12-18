@@ -212,7 +212,10 @@
     return base + "#" + (nm && idxNom.get(nm).length === 1 ? "parcela=" + encodeURIComponent(nm) : "id=" + col.id[i]);
   }
   function qrDe(url) {
-    try { var q = window.qrcode(0, "M"); q.addData(url); q.make(); return q.createDataURL(4, 0); } catch (e) { return ""; }
+    /* En vector (SVG): se ve nítido y con módulos parejos a cualquier tamaño. Margen blanco de 2 módulos para que lo lean los celulares. */
+    try { var q = window.qrcode(0, "M"); q.addData(url); q.make();
+      var svg = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); } catch (e) { return ""; }
   }
 
   /* ------------------------------------------------------------ volumen 3D orientativo */
