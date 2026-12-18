@@ -150,7 +150,7 @@ table.ind tr + tr th, table.ind tr + tr td { border-top: 1px solid var(--l-f); }
 .datos dt { color: var(--ink3); }
 .datos dd { margin: 0; font-family: var(--f-m); font-size: 13px; overflow-wrap: anywhere; }
 .qr { display: flex; gap: 12px; align-items: center; font: 12px var(--f-m); color: var(--ink3); overflow-wrap: anywhere; }
-.qr img { width: 104px; height: 104px; image-rendering: pixelated; flex: none; }
+.qr img { width: 112px; height: 112px; flex: none; background: #fff; }
 .glosario { margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .glosario dt { font: 500 14px var(--f-d); }
 .glosario dd { margin: 2px 0 0; font: 16px/1.5 var(--f-t); color: var(--ink2); }
@@ -269,7 +269,7 @@ ul.vol i.lp { border: 1.5px dashed var(--ink); }
   .imp-dos { display: grid; grid-template-columns: 1fr 52mm; gap: 8mm; }
   .imp-dos svg { width: 52mm; height: 52mm; border: 1px solid #999; }
   .imp-qr { display: flex; gap: 4mm; align-items: center; font-size: 8pt; margin-top: 3mm; overflow-wrap: anywhere; }
-  .imp-qr img { width: 20mm; height: 20mm; image-rendering: pixelated; }
+  .imp-qr img { width: 22mm; height: 22mm; }
   #impresion .cab { display: flex; flex-direction: row; gap: 12px; align-items: center; margin-bottom: 8px; }
   #impresion .sigla { min-width: 48px; text-align: center; padding: 8px; font: 500 13pt var(--f-m); border: 1px solid #999; }
   #impresion .cab h2 { font: 700 13pt var(--f-d); }
