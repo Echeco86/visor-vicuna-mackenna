@@ -1,4 +1,5 @@
-/* Consulta urbanística · Vicuña Mackenna (adaptado del visualizador de Mercedes). Sitio estático: no necesita servidor. */
+/* Consulta urbanística · Vicuña Mackenna (misma aplicación que los visores de Mercedes y Jesús María).
+   Los datos están en datos/*.js, generados por fuentes/exportar_visualizador.py. */
 (function () {
   "use strict";
   var C = window.MCD_CONFIG, P = window.MCD.parcelas, N = window.MCD.normativa, AF = window.MCD.afectaciones;
@@ -76,7 +77,7 @@
       if (c.desde != null && S < c.desde) continue;
       if (c.hasta != null && S >= c.hasta) continue;
       if (c.esq != null && c.esq !== esq) continue;
-      return { fos: c.fos, fot: c.fot, confirmar: !!c.confirmar, porSup: c.desde != null || c.hasta != null, porEsq: c.esq != null };
+      return { fos: c.fos, fot: c.fot, fos_bajo: c.fos_bajo, fos_bajo_h: c.fos_bajo_h, confirmar: !!c.confirmar, porSup: c.desde != null || c.hasta != null, porEsq: c.esq != null };
     }
     return null;
   };
@@ -106,16 +107,17 @@
     var area = dic.area[col.area[i]];
     var titulo = z && z.zona ? (z.nombre || d) : "Sin zona asignada";
     return '<div class="cab"><span class="sigla" style="background:' + colorDe(g) + '">' + esc(d || "—") + '</span><div><h2>' + esc(titulo) +
-      (f.zona && !f.sinZona ? conf() : "") + '</h2><p>' + (area ? "Área " + esc(area.toLowerCase()) : "Área sin dato") + '</p></div></div>' +
-      '<dl class="datos"><dt>Nomenclatura</dt><dd>' + esc(nomLegible(i)) + '</dd><dt>Cuenta</dt><dd>' + esc(textoPartida(i)) +
-      '</dd>' + (col.des[i] ? '<dt>Designación oficial</dt><dd>' + esc(col.des[i]) + '</dd>' : "") +
-      '<dt>Superficie</dt><dd>' + (col.sup[i] != null ? nf(col.sup[i], 1) + " m² <small>(según Catastro)</small>" : "Sin dato") + '</dd></dl>';
+      (f.zona && !f.sinZona ? conf() : "") + '</h2><p>' + (area ? esc(C.etqArea || "Área") + " " + esc(C.etqArea ? area : area.toLowerCase()) : esc(C.etqArea || "Área") + " sin dato") + '</p></div></div>' +
+      '<dl class="datos"><dt>Nomenclatura</dt><dd>' + esc(nomLegible(i)) + '</dd>' + (col.par[i] ? '<dt>Cuenta</dt><dd>' + esc(textoPartida(i)) + '</dd>' : "") +
+      (col.des[i] ? '<dt>' + esc(C.etqDes || "Designación oficial") + '</dt><dd>' + esc(col.des[i]) + '</dd>' : "") +
+      '<dt>Superficie</dt><dd>' + (col.sup[i] != null ? nf(col.sup[i], 1) + " m² <small>(según el parcelario)</small>" : "Sin dato") + '</dd></dl>';
   }
   function parteAvisos(i) {
     var f = flagsDe(i), t = C.pendientes, o = [];
     if (f.sinZona) o.push(t.sinZona); else if (f.zona) o.push(t.zona);
     var z = zonaDe(i), ind = indDe(i, supCalc);
     if (z && z.confirmar) o.push(z.confirmar);
+    if (z && z.nota) o.push(z.nota);
     if (ind && ind.confirmar && z.confirmar_caso) o.push(z.confirmar_caso);
     return o.map(function (x) { return '<p class="aviso-p">' + esc(x) + '</p>'; }).join("");
   }
@@ -129,7 +131,7 @@
       if (ind && ind.porSup) cual.push("de " + nf(supCalc || col.sup[i] || 0, 0) + " m²");
       if (ind && ind.porEsq) cual.push(esq ? "en esquina" : "no en esquina");
       var pie = cual.length ? "<small>Para parcela " + cual.join(", ") + "</small>" : "";
-      filas.push(["F.O.S. <small>Factor de Ocupación del Suelo: fracción de la parcela que puede ocupar la edificación, vista en planta</small>", (ind && ind.fos != null ? nf(ind.fos, 2) : "—") + (ind && ind.confirmar ? conf() : "") + pie]);
+      filas.push(["F.O.S. <small>Factor de Ocupación del Suelo: fracción de la parcela que puede ocupar la edificación, vista en planta</small>", (ind && ind.fos != null ? nf(ind.fos, 2) + (ind.fos_bajo != null ? " <small>(" + nf(ind.fos_bajo, 2) + " hasta " + mt(ind.fos_bajo_h) + " de altura)</small>" : "") : "—") + (ind && ind.confirmar ? conf() : "") + pie]);
       filas.push(["F.O.T. <small>Factor de Ocupación Total: superficie cubierta total, sumando todas las plantas, en relación con la superficie de la parcela</small>", (ind && ind.fot != null ? nf(ind.fot, dec(ind.fot)) : "—") + (ind && ind.confirmar ? conf() : "") + pie]);
     }
     if (z.altura) filas.push(["Altura máxima", esc(z.altura)]);
@@ -156,7 +158,7 @@
     if (!soloCuerpo && (z.fos_txt || z.fot_txt || z.altura_txt)) h += '<details class="txt"><summary>Texto de la ordenanza (F.O.S., F.O.T. y alturas)</summary>' +
       (z.fos_txt ? "<h4>F.O.S.</h4><p>" + v(z.fos_txt) + "</p>" : "") + (z.fot_txt ? "<h4>F.O.T.</h4><p>" + v(z.fot_txt) + "</p>" : "") +
       (z.altura_txt ? "<h4>Alturas</h4><p>" + v(z.altura_txt) + "</p>" : "") + "</details>";
-    if (z.art && !soloCuerpo) h += '<p class="nota">' + (/^\d+$/.test(z.art) ? "Art. " + esc(z.art) + " del " : "") + "Código de Urbanización (Ord. 1067/2015).</p>";
+    if (z.art && !soloCuerpo) h += '<p class="nota">' + (/^\d+$/.test(z.art) ? "Art. " + esc(z.art) + " del " : /^[\d.]+$/.test(z.art) ? "Punto " + esc(z.art) + " · " : "") + esc(C.norma || "Código de Urbanización") + ".</p>";
     return soloCuerpo ? h : '<div class="bloque"><h3>Indicadores urbanísticos</h3>' + h + "</div>";
   }
   function parteCaracter(i) {
@@ -177,7 +179,7 @@
     var m2 = function (v) { v = Math.round(v * 10) / 10; return nf(v, v % 1 ? 1 : 0) + " m²"; }, cf = ind && ind.confirmar ? conf() : "";
     var pb = ind && ind.fos != null ? S * ind.fos : null, tot = ind && ind.fot != null ? S * ind.fot : null;
     if (pb != null) o.push(["Ocupación máxima del suelo (F.O.S.)", m2(pb) + cf,
-      m2(S) + " × F.O.S. " + nf(ind.fos, 2) + ". Es la superficie máxima que puede ocupar la edificación sobre la parcela, medida en proyección horizontal; el " + nf(100 - ind.fos * 100) + " % restante debe quedar libre de edificación."]);
+      m2(S) + " × F.O.S. " + nf(ind.fos, 2) + ". Es la superficie máxima que puede ocupar la edificación sobre la parcela, medida en proyección horizontal; el " + nf(100 - ind.fos * 100) + " % restante debe quedar libre de edificación." + (ind.fos_bajo != null ? " Hasta los " + mt(ind.fos_bajo_h) + " de altura el F.O.S. es " + nf(ind.fos_bajo, 2) + ": " + m2(S * ind.fos_bajo) + "." : "")]);
     if (tot != null) {
       var ej = pb != null && tot > pb + 0.05 ? " Por ejemplo, " + m2(pb) + " en planta baja y " + m2(tot - pb) + " en plantas altas."
         : pb != null ? " Puede resolverse íntegramente en planta baja." : "";
@@ -202,7 +204,7 @@
   }
   function usosTexto(z) {
     var f = function (t, x) { return x ? "<h4>" + t + "</h4><p>" + esc(x.charAt(0).toUpperCase() + x.slice(1)).replace(/\n+/g, " ") + "</p>" : ""; };
-    return f("Dominantes", z.uso_dom) + f("Complementarios", z.uso_comp) + f("Condicionados", z.uso_cond);
+    return f("Dominantes", z.uso_dom) + f("Complementarios", z.uso_comp) + f(C.etqUsoCond || "Condicionados", z.uso_cond);
   }
   function urlDe(i) {
     var base = C.urlPublica || location.href.split("#")[0];
@@ -215,7 +217,7 @@
 
   /* ------------------------------------------------------------ volumen 3D orientativo */
   var ver3d = false, PISO = 3;
-  var COL_3D = { env: "#1d4e6f", a: "#e39a3c", b: "#f2bd7c" };
+  var COL_3D = { env: "#2DB9BA", a: "#0A4D69", b: "#6FA8BC" };
   function alturaMax(z) { return z.altura_m != null ? z.altura_m : null; }
   function anilloMayor(i) {
     var mejor = null, ma = 0;
@@ -344,7 +346,7 @@
       if (c.desde != null && S < c.desde) continue;
       if (c.hasta != null && S >= c.hasta) continue;
       if (c.esq != null && c.esq !== esquina) continue;
-      var o = { frente: c.frente || 0, frente2: c.frente2 != null ? c.frente2 : (c.frente || 0), lateral: c.lateral || 0, lateral_uno: !!c.lateral_uno, fondo: c.fondo || 0, opt: c.opt || "" };
+      var o = { frente: c.frente || 0, frente2: c.frente2 != null ? c.frente2 : (c.frente || 0), lateral: c.lateral || 0, lateral_uno: !!c.lateral_uno, fondo: c.fondo || 0, alto: c.alto || null, opt: c.opt || "" };
       if (c.frente_prof) o.frente = prof != null && prof > c.frente_prof[0] ? c.frente_prof[2] : c.frente_prof[1];
       return o;
     }
@@ -387,44 +389,70 @@
 
   /* Envolvente: el área edificable (parcela menos retiros) hasta la altura máxima.
      Ejemplo: planta igual al FOS (o al área edificable si es menor), en niveles de 3 m, hasta agotar el FOT o la altura. */
+  /* Retiro de frente en altura (P1 y P2 de Jesús María): sobre la L.M. hasta cierta altura y retirado por encima.
+     Devuelve el área edificable de las plantas altas, o null si la parcela no tiene esa regla o está exenta. */
+  function edificableAlto(i, E) {
+    var al = E && E.ret && E.ret.alto;
+    if (!al || !E.ok) return null;
+    var LD = ladosDe(i), fr = LD.lados.filter(function (L) { return L.tipo === "frente" || L.tipo === "frente2"; });
+    if (al.exentoEsq && LD.esquina) {
+      var fmin = Math.min.apply(null, fr.map(function (L) { return L.len; }));
+      if (E.A <= al.exentoEsq.sup + 1e-9 || fmin <= al.exentoEsq.frente + 1e-9) return { exento: true };
+    }
+    var Q = E.Q.slice();
+    fr.forEach(function (L) { var d = L.tipo === "frente2" ? (al.frente2 != null ? al.frente2 : al.frente) : al.frente; if (d > 0 && Q.length >= 3) Q = recortar(Q, L.a, L.b, d); });
+    var Ab = Q.length >= 3 ? Math.abs(areaM(Q)) : 0;
+    return { Q: Q, Ab: Ab, frac: E.A ? Ab / E.A : 0, desde: al.desde, d: al.frente };
+  }
   function volumen(i) {
     var z0 = zonaDe(i), ind = indDe(i, supCalc);
-    if (!z0 || !ind || ind.fos == null || ind.fot == null || !(ind.fos > 0) || !geo[i].length) return null;
+    if (!z0 || !ind || ind.fos == null || !(ind.fos > 0) || !geo[i].length) return null;
+    var H = alturaMax(z0), sinFot = ind.fot == null;
+    if (sinFot && H == null) return null;
     var E = edificable(i, z0, supCalc);
     if (!E || E.Ab <= 0) return null;
-    var H = alturaMax(z0), planta = Math.min(ind.fos, E.frac), nec = ind.fot / planta;
+    var EA = edificableAlto(i, E), alto = EA && !EA.exento && EA.Ab > 0 ? EA : null;
     var maxP = H != null ? Math.max(1, Math.floor(H / PISO + 1e-9)) : Infinity;
-    var pisos = Math.min(nec, maxP), ent = Math.floor(pisos + 1e-9), resto = pisos - ent;
-    if (resto < 0.02) resto = 0;
-    var base = escalarM(E.Q, Math.sqrt(planta / E.frac)), fs = [];
-    var piso = function (k, R) { return { type: "Feature", properties: { t: "ej", c: k % 2 ? COL_3D.b : COL_3D.a, b: k * PISO, h: (k + 1) * PISO - 0.2 }, geometry: { type: "Polygon", coordinates: [E.ll(R)] } }; };
-    for (var k = 0; k < ent; k++) fs.push(piso(k, base));
-    if (resto) fs.push(piso(ent, escalarM(E.Q, Math.sqrt(planta * resto / E.frac))));
-    if (H != null) fs.push({ type: "Feature", properties: { t: "env", c: COL_3D.env, b: 0, h: H }, geometry: { type: "Polygon", coordinates: [E.ll(E.Q)] } });
+    var resta = sinFot ? Infinity : ind.fot, fs = [], tot = 0, niveles = 0, planta0 = null, limitado = false, menosFos = false;
+    for (var k = 0; k < Math.min(maxP, 60) && resta > 1e-6; k++) {
+      var P = alto && (k + 1) * PISO > alto.desde + 1e-9 ? alto : E;
+      var fosK = ind.fos_bajo != null && (k + 1) * PISO <= ind.fos_bajo_h + 1e-9 ? ind.fos_bajo : ind.fos;
+      var pl = Math.min(fosK, P.frac);
+      if (pl < fosK - 1e-6) menosFos = true;
+      if (!(pl > 0)) break;
+      var usa = Math.min(pl, resta);
+      if (usa < 0.02 * pl) break;
+      fs.push({ type: "Feature", properties: { t: "ej", c: k % 2 ? COL_3D.b : COL_3D.a, b: k * PISO, h: (k + 1) * PISO - 0.2 }, geometry: { type: "Polygon", coordinates: [E.ll(escalarM(P.Q, Math.sqrt(usa / P.frac)))] } });
+      if (planta0 == null) planta0 = usa;
+      tot += usa; resta -= usa; niveles++;
+    }
+    if (!sinFot && resta > 1e-6 && niveles >= maxP) limitado = true;
+    if (H != null) {
+      if (alto) {
+        fs.push({ type: "Feature", properties: { t: "env", c: COL_3D.env, b: 0, h: Math.min(alto.desde, H) }, geometry: { type: "Polygon", coordinates: [E.ll(E.Q)] } });
+        if (H > alto.desde) fs.push({ type: "Feature", properties: { t: "env", c: COL_3D.env, b: alto.desde, h: H }, geometry: { type: "Polygon", coordinates: [E.ll(alto.Q)] } });
+      } else fs.push({ type: "Feature", properties: { t: "env", c: COL_3D.env, b: 0, h: H }, geometry: { type: "Polygon", coordinates: [E.ll(E.Q)] } });
+    }
     if (E.apl.length) fs.push({ type: "Feature", properties: { t: "base" }, geometry: { type: "LineString", coordinates: E.ll(E.Q) } });
-    return { fs: fs, H: H, pisos: pisos, planta: planta, niveles: ent + (resto ? 1 : 0), limitado: nec > maxP + 1e-9, E: E, fot: ind.fot, fos: ind.fos, confirmar: ind.confirmar };
+    return { fs: fs, H: H, planta: planta0 || 0, total: tot, niveles: niveles, limitado: limitado, sinFot: sinFot, menosFos: menosFos, alto: alto, altoExento: !!(EA && EA.exento),
+      E: E, fot: ind.fot, fos: ind.fos, confirmar: ind.confirmar };
   }
   var NOM_RET = { frente: "frente", frente2: "segundo frente", lateral: "lateral", fondo: "fondo" };
   function volTexto(i) {
     var v = volumen(i), S = supCalc;
     if (!v) return "";
     var E = v.E, o = [];
-    var ORD = { frente: 0, frente2: 1, lateral: 2, fondo: 3 }, DIC = { frente: "de retiro de frente", frente2: "de retiro de frente sobre la segunda calle", lateral: "de retiro lateral", fondo: "de retiro de fondo" };
-    if (!E.ok) o.push('<li><i style="border:2px dashed #111;background:transparent"></i>No se pudo identificar la Línea Municipal (L.M.) de la parcela en el plano catastral, por eso el dibujo no descuenta retiros.</li>');
-    else {
+    var ORD = { frente: 0, frente2: 1, lateral: 2, fondo: 3 }, DIC = { frente: "al frente", frente2: "sobre la segunda calle", lateral: "a los costados", fondo: "al fondo" };
+    o.push('<li><i class="lp"></i><span>' + (E.ok ? (function () {
       var vistos = {}, partes = [];
       E.apl.slice().sort(function (x, y) { return ORD[x.tipo] - ORD[y.tipo]; }).forEach(function (a) { var k = a.tipo + a.d; if (!vistos[k]) { vistos[k] = 1; partes.push(mt(a.d) + " " + DIC[a.tipo]); } });
-      o.push('<li><i style="border:2px dashed #111;background:transparent"></i>' + (partes.length ? "<b>Línea punteada:</b> límite del área edificable, descontando " + lista(partes) + "."
-        : "<b>Sin retiros:</b> en esta zona se puede edificar sobre la L.M. y sobre las líneas divisorias de la parcela.") + (E.esquina ? " Es una parcela en esquina." : "") + "</li>");
-    }
-    if (v.H != null) o.push('<li><i style="background:' + COL_3D.env + ';opacity:.35"></i><b>Volumen azul translúcido (envolvente):</b> espacio máximo en el que puede desarrollarse la edificación, hasta la altura máxima de ' + mt(v.H) + ".</li>");
-    else o.push("<li>La zona no fija una altura máxima en metros, por eso no se dibuja la envolvente.</li>");
-    var txt = "<b>Volumen naranja:</b> un ejemplo de edificación que respeta F.O.S., F.O.T., altura máxima y retiros: " + v.niveles + (v.niveles === 1 ? " planta" : " plantas") +
-      (S > 0 ? ", " + m2(S * v.planta) + " por planta y " + m2(S * v.planta * v.pisos) + " en total" : "") + ".";
-    if (v.planta < v.fos - 1e-6) txt += " Los retiros reducen la ocupación por debajo de la que admite el F.O.S.";
-    if (v.limitado) txt += " La altura máxima impide alcanzar la superficie que admite el F.O.T." + (S > 0 ? " (" + m2(S * v.fot) + ")." : "");
-    o.push('<li><i style="background:' + COL_3D.a + '"></i>' + txt + (v.confirmar ? conf() : "") + "</li>");
-    return '<ul class="vol">' + o.join("") + '</ul><p class="nota">Es una forma posible entre muchas, para dar una idea. No considera planos límite y supone una altura de ' + PISO + " m por planta. Podés girar el mapa con clic derecho o con dos dedos.</p>";
+      return partes.length ? "Se puede edificar dentro de la línea punteada: deja libres " + lista(partes) + "." : "Sin retiros: se puede edificar hasta los bordes del terreno.";
+    })() : "No pudimos identificar el frente en el plano: el dibujo no descuenta retiros.") + "</span></li>");
+    if (v.H != null) o.push('<li><i style="background:' + COL_3D.env + ';opacity:.4"></i><span>Lo máximo permitido, hasta ' + mt(v.H) + " de altura" +
+      (v.alto ? ". Desde los " + mt(v.alto.desde) + ", la fachada va " + mt(v.alto.d) + " más atrás" : v.altoExento ? ". Por ser esquina chica, no se retira en altura" : "") + ".</span></li>");
+    o.push('<li><i style="background:' + COL_3D.a + '"></i><span>Un ejemplo de edificio: ' + (v.niveles === 1 ? "solo planta baja" : "planta baja y " + (v.niveles - 1) + (v.niveles === 2 ? " planta alta" : " plantas altas")) +
+      (S > 0 ? ", " + m2(S * v.total) + " en total" : "") + "." + (v.confirmar ? conf() : "") + "</span></li>");
+    return '<p class="ley-t">En el 3D' + (E.esquina ? " · esquina" : "") + '</p><ul class="vol">' + o.join("") + '</ul><p class="ley-n">Una forma posible entre muchas. Plantas de ' + PISO + " m. Girá el mapa con clic derecho.</p>";
   }
   function aplicar3d(camara) {
     var src = map.getSource("vol"); if (!src) return;
@@ -432,7 +460,7 @@
     src.setData({ type: "FeatureCollection", features: v ? v.fs : [] });
     if (ver3d) map.dragRotate.enable(); else map.dragRotate.disable();
     if (!camara) return;
-    if (ver3d && v) map.fitBounds([[bb[sel * 4], bb[sel * 4 + 1]], [bb[sel * 4 + 2], bb[sel * 4 + 3]]], { padding: 150, maxZoom: 19.5, pitch: 58, bearing: -25, duration: 900 });
+    if (ver3d && v) map.fitBounds([[bb[sel * 4], bb[sel * 4 + 1]], [bb[sel * 4 + 2], bb[sel * 4 + 3]]], { padding: pad3d(), maxZoom: 19.5, pitch: 58, bearing: -25, duration: 900 });
     else map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
   }
 
@@ -452,7 +480,7 @@
   /* Glosario: términos que aparecen en la ficha, explicados para quien no es del oficio. */
   var GLOSARIO = [
     ["Parcela", "Inmueble de extensión continua, delimitado por una poligonal cerrada y registrado en Catastro. Es lo que habitualmente se llama terreno o lote."],
-    ["Zona", "Sector de la planta urbana delimitado por el Código de Urbanización, con normas propias de ocupación, edificación, subdivisión y uso del suelo. La zona en que está la parcela define qué y cuánto se puede construir y qué actividades se admiten."],
+    ["Zona (patrón)", "Sector de la planta urbana delimitado por la norma urbanística (en Jesús María, los patrones de la Ord. 4196), con normas propias de ocupación, edificación, subdivisión y uso del suelo. La zona en que está la parcela define qué y cuánto se puede construir y qué actividades se admiten."],
     ["Línea Municipal (L.M.)", "Límite entre la parcela (dominio privado) y la vía pública (dominio público). Es el borde frontal de la parcela, donde termina la vereda; no debe confundirse con el cordón de la vereda."],
     ["Líneas divisorias de parcela", "Límites que separan una parcela de las linderas. Las laterales son las que llegan a la L.M.; la de fondo es la opuesta a la L.M."],
     ["Retiro", "Distancia mínima obligatoria entre la edificación y un límite de la parcela, medida en forma perpendicular a ese límite. Retiro de frente: desde la L.M. Retiro lateral: desde las líneas divisorias laterales. Retiro de fondo: desde la línea divisoria de fondo. La franja que resulta no se puede edificar."],
@@ -466,8 +494,7 @@
     ["Superficie mínima y frente mínimo de parcela", "Dimensiones mínimas que debe tener cada parcela resultante de una subdivisión. El frente se mide sobre la L.M."],
     ["Uso dominante, complementario y condicionado", "Dominante: el uso que caracteriza a la zona. Complementario: se admite porque es compatible con el dominante y lo complementa. Condicionado: se admite solo si cumple requisitos adicionales, que el municipio evalúa en cada caso."],
     ["Patrón de actividades económicas", "Clasificación de las actividades económicas (comercios, servicios, talleres e industrias) según su grado de molestia o impacto sobre el entorno: ruidos, vibraciones, olores, tránsito de carga. Cada sector de la planta urbana admite determinados patrones."],
-    ["Nomenclatura catastral", "Código con el que el Catastro de la Provincia de Córdoba identifica cada parcela. Se compone de departamento, pedanía y localidad, seguidos de circunscripción (C), sección (S), manzana (M) y parcela (P); la ficha muestra estos cuatro últimos."],
-    ["Número de cuenta", "Número con el que la Dirección General de Rentas de la Provincia identifica el inmueble a los fines del Impuesto Inmobiliario. Figura en la boleta del impuesto."]
+    ["Nomenclatura municipal", "Código de 13 dígitos con el que el municipio identifica cada parcela: circunscripción (C), sección (S), manzana (M), parcela (P) y, al final, la unidad de propiedad horizontal. La ficha muestra los cuatro primeros."]
   ];
   function glosarioHTML() {
     return '<dl class="glosario">' + GLOSARIO.map(function (g) { return "<dt>" + esc(g[0]) + "</dt><dd>" + esc(g[1]) + "</dd>"; }).join("") + "</dl>";
@@ -481,7 +508,8 @@
     if (E.esquina && r.frente2 > 0) p.push("un retiro de frente de " + mt(r.frente2) + " sobre la segunda calle");
     if (r.lateral > 0) p.push(r.lateral_uno ? "un retiro lateral de " + mt(r.lateral) + " sobre una de las líneas divisorias laterales" : "un retiro lateral de " + mt(r.lateral) + " sobre cada línea divisoria lateral");
     if (r.fondo > 0) p.push("un retiro de fondo de " + mt(r.fondo));
-    return { txt: p.length ? "Hay que respetar " + lista(p) + (p.length > 1 ? ". Esas franjas no se pueden edificar." : ". Esa franja no se puede edificar.") : "No se exigen retiros: se puede edificar sobre la Línea Municipal (L.M.) y sobre las líneas divisorias de la parcela.", opt: r.opt };
+    if (r.alto) { var EA = edificableAlto(i, E); if (EA && !EA.exento) p.push("por encima de los " + mt(r.alto.desde) + " de altura, un retiro de frente de " + mt(r.alto.frente) + " medido desde la Línea Municipal"); }
+    return { partes: p, txt: p.length ? "Hay que respetar " + lista(p) + (p.length > 1 ? ". Esas franjas no se pueden edificar." : ". Esa franja no se puede edificar.") : "No se exigen retiros: se puede edificar sobre la Línea Municipal (L.M.) y sobre las líneas divisorias de la parcela.", opt: r.opt };
   }
   function usosEnPalabras(z) {
     var si = [], cond = [];
@@ -506,7 +534,7 @@
     } else if (!z.casos || !z.casos.length) it.push(["¿Cuánto puedo construir?", "El Código no fija F.O.S. ni F.O.T. para esta zona: corresponde consultar en el municipio."]);
     /* 2. qué dejar libre */
     var rp = retirosEnPalabras(i, z);
-    if (rp) it.push(["¿Qué tengo que dejar libre?", esc(rp.txt) + (ind && ind.fos != null ? " Además, por el F.O.S., al menos el " + nf(100 - ind.fos * 100) + " % de la parcela debe quedar libre de edificación." : "") +
+    if (rp) it.push(["¿Qué tengo que dejar libre?", esc(rp.txt) + (ind && ind.fos != null ? (ind.fos_bajo != null && ind.fos_bajo >= 1 ? " Por el F.O.S., hasta los " + mt(ind.fos_bajo_h) + " de altura se puede ocupar toda la parcela; por encima, al menos el " + nf(100 - ind.fos * 100) + " % debe quedar libre." : " Además, por el F.O.S., al menos el " + nf(100 - ind.fos * 100) + " % de la parcela debe quedar libre de edificación.") : "") +
       (rp.opt ? ' <span class="suave">' + esc(rp.opt) + ".</span>" : "")]);
     /* 3. usos */
     var u = usosEnPalabras(z);
@@ -528,72 +556,139 @@
     return h + "</div>";
   }
   function cabHTML(i) {
-    var z = zonaDe(i), d = distDe(i), f = flagsDe(i);
+    var z = zonaDe(i), d = distDe(i), f = flagsDe(i), LD = ladosDe(i);
     var titulo = z && z.zona ? (z.nombre || d) : "Fuera de la zonificación urbana";
-    var datos = [nomLegible(i)]; if (col.sup[i] != null) datos.push(m2(col.sup[i]));
-    return '<div class="cab"><span class="sigla" style="background:' + colorDe(grupoDe(i)) + '">' + esc(d || "—") + "</span><div><p class=\"cab-z\">Zona</p><h2>" + esc(titulo) +
-      (f.zona && !f.sinZona ? conf() : "") + '</h2><p class="cab-d">' + esc(datos.join(" · ")) + "</p></div></div>";
+    var dir = col.des[i] ? col.des[i].split(" · ")[0] : "Terreno sin dirección";
+    var ph = col.des[i] && col.des[i].indexOf(" · ") >= 0 ? col.des[i].split(" · ")[1] : "";
+    var sub = []; if (col.sup[i] != null) sub.push(m2(col.sup[i])); if (dic.area[col.area[i]]) sub.push(C.etqArea ? C.etqArea + " " + dic.area[col.area[i]] : "Área " + dic.area[col.area[i]].toLowerCase());
+    return '<section class="sec"><p class="sec-t">1 · Tu terreno</p><div class="cab"><h2>' + esc(dir) + '</h2><p class="cab-d">' + esc(sub.join(" · ")) + "</p>" +
+      (ph ? '<p class="cab-d">' + esc(ph) + "</p>" : "") +
+      '<div class="chips"><span class="chip-z" style="--c:' + colorDe(grupoDe(i)) + '"><b>' + esc(d || "—") + "</b>" + esc(titulo) + "</span>" +
+      (esq ? '<span class="chip">Esquina</span>' : "") + (f.zona && !f.sinZona ? conf() : "") + "</div>" +
+      '<p class="cab-n">Nomenclatura ' + esc(nomLegible(i)) + (col.par[i] ? " · Cuenta " + esc(textoPartida(i)) : "") + "</p></div>" + parteAvisos(i) + "</section>";
   }
-  function renderFicha() {
-    var F = $("#ficha");
-    if (sel < 0) return;
-    var i = sel, z = zonaDe(i), url = urlDe(i), v = z && z.zona ? volumen(i) : null;
-    var h = cabHTML(i) + parteAvisos(i) + resumenHTML(i, true);
-    /* acciones */
-    h += '<div class="acciones">' + (v ? '<button class="btn' + (ver3d ? " on" : "") + '" data-acc="3d">' + (ver3d ? "Salir de 3D" : "Ver en 3D") + "</button>" : "") +
-      '<button class="btn" data-acc="copiar">Copiar enlace</button><span class="nota" id="msg-copia"></span></div>';
-    if (ver3d && v) h += '<div class="vol-caja"><p class="res-cab">Qué estás viendo en 3D</p><div id="vol-txt">' + volTexto(i) + "</div></div>";
-    /* desplegables */
-    var d = "";
+  var pct = function (v) { return nf(Math.round(v * 1000) / 10, (v * 100) % 1 ? 1 : 0) + " %"; };
+  function tilesHTML(i) {
+    var z = zonaDe(i), S = col.sup[i] || 0, ind = indDe(i, S), H = alturaMax(z), v = volumen(i), t = [];
+    var tile = function (et, val, sub, dest) { return '<div class="tile' + (dest ? " dest" : "") + '"><p class="tile-e">' + et + '</p><p class="tile-v">' + val + "</p>" + (sub ? '<p class="tile-s">' + sub + "</p>" : "") + "</div>"; };
+    if (ind && ind.fot != null && S > 0) t.push(tile("Podés construir", m2(S * ind.fot), "en total, sumando todas las plantas", true));
+    else if (ind && ind.fot == null && v && S > 0) t.push(tile("Podés construir", "≈ " + m2(S * v.total), "según el ejemplo del 3D: la norma no fija un total", true));
+    else t.push(tile("Podés construir", "Consultar", "la norma no fija un total para esta zona", true));
+    if (H != null) { var nv = Math.max(1, Math.floor(H / PISO + 1e-9)); t.push(tile("Altura máxima", mt(H), nv + (nv === 1 ? " nivel" : " niveles") + " (planta baja y " + (nv - 1) + ")")); }
+    else t.push(tile("Altura máxima", "Sin tope", z && z.casos && z.casos.length ? "la norma no fija altura en metros" : "consultar en el municipio"));
+    if (ind && ind.fos != null) t.push(tile("Podés ocupar del terreno", ind.fos_bajo != null ? pct(ind.fos_bajo) : pct(ind.fos),
+      ind.fos_bajo != null ? "hasta " + mt(ind.fos_bajo_h) + " de altura; " + pct(ind.fos) + " más arriba" : (S > 0 ? m2(S * ind.fos) + " como máximo" : "")));
+    else t.push(tile("Podés ocupar del terreno", "Consultar", ""));
+    if (z && z.sup_min && S > 0) { var k = Math.floor(S / z.sup_min + 1e-9); t.push(tile("¿Se puede dividir?", k >= 2 ? "Sí, hasta " + k : "No", "cada parte, mínimo " + m2(z.sup_min) + (z.frente_min ? " y " + mt(z.frente_min) + " de frente" : ""))); }
+    else t.push(tile("¿Se puede dividir?", "Consultar", ""));
+    return '<section class="sec"><p class="sec-t">2 · Lo principal</p><div class="tiles">' + t.join("") + "</div>" +
+      (z && z.nota ? "" : "") + "</section>";
+  }
+  var fichaTab = "construir";
+  function tabConstruir(i) {
+    var z = zonaDe(i), S = col.sup[i] || 0, ind = indDe(i, S), rp = retirosEnPalabras(i, z), h = "";
+    h += "<h3>Qué tenés que dejar libre</h3>";
+    if (rp && rp.partes.length) h += '<ul class="pts">' + rp.partes.map(function (x) { return "<li>" + esc(x.charAt(0).toUpperCase() + x.slice(1)) + ".</li>"; }).join("") + "</ul>";
+    else if (rp) h += "<p>" + esc(rp.txt) + "</p>";
+    if (ind && ind.fos != null) h += "<p>" + (ind.fos_bajo != null && ind.fos_bajo >= 1 ? "Hasta los " + mt(ind.fos_bajo_h) + " de altura podés ocupar todo el terreno. Más arriba, al menos el " + nf(100 - ind.fos * 100) + " % queda libre."
+      : "Además, al menos el " + nf(100 - ind.fos * 100) + " % del terreno tiene que quedar sin edificar (patio, jardín, accesos).") + "</p>";
+    if (rp && rp.opt) h += '<p class="nota">' + esc(rp.opt) + ".</p>";
+    if (hayEsquina(z)) h += '<label class="sw"><input type="checkbox" id="esq"' + (esq ? " checked" : "") + '><span></span>Es una parcela en esquina' +
+      (esqAuto ? "<small>Lo detectamos con el plano. Si no es así, cambialo.</small>" : "") + "</label>";
+    if (ind && (ind.fos != null || ind.fot != null)) h += desp("calc", "Calcular con otra superficie",
+      '<p class="nota">Por ejemplo, la superficie según mensura o la de dos terrenos unidos. No descuenta retiros.</p>' +
+      '<div class="calc-in"><label for="calc-sup">Superficie del terreno</label><span class="unid"><input type="number" id="calc-sup" min="0" step="0.1" value="' + (supCalc || "") + '"><i>m²</i></span>' +
+      '<button class="btn chico" data-acc="sup">Volver a la del plano</button></div><div id="calc-out">' + calcHTML(i, supCalc) + "</div>", "Cuánto se podría construir con otra medida");
+    return h;
+  }
+  function tabUsos(i) {
+    var z = zonaDe(i), u = usosEnPalabras(z), h = "";
+    if (u.si.length) h += '<h3>Se permite</h3><div class="usos-l">' + u.si.map(function (x) { return '<span class="si">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + "</span>"; }).join("") + "</div>";
+    if (u.cond.length) h += '<h3>Con límites</h3><div class="usos-l">' + u.cond.map(function (x) { return '<span class="cond">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + "</span>"; }).join("") + "</div>";
+    if (!u.si.length && !u.cond.length) h += "<p>La ordenanza no detalla usos para esta zona. Consultá en el municipio.</p>";
+    if (afectDe(i).length) h += parteAfe(i).replace('<div class="bloque"><h3>Patrón de actividades económicas</h3>', '<h3>Patrón de actividades económicas</h3><div class="afes">');
+    if (z.uso_dom || z.uso_comp || z.uso_cond) h += desp("usos", "Lo que dice la ordenanza", '<div class="usos-txt">' + usosTexto(z) + "</div>" +
+      (z.patron ? '<p class="nota">Los comercios, talleres e industrias se regulan por el patrón ' + esc(z.patron) + " de la tabla de patrones del Código.</p>" : ""), "Usos dominantes, complementarios y " + (C.etqUsoCond || "condicionados").toLowerCase());
+    h += '<button class="btn" data-acc="actividades">Ver en el mapa dónde se permite una actividad</button>';
+    return h;
+  }
+  function tabTecnico(i) {
+    var z = zonaDe(i), d = "", url = urlDe(i);
     if (z && z.zona) {
-      var ind = indDe(i, supCalc);
-      d += desp("ind", "Indicadores urbanísticos", parteInd(i, true), "F.O.S., F.O.T., altura máxima y parcela mínima");
-      if (ind && (ind.fos != null || ind.fot != null)) d += desp("calc", "Calcular con otra superficie",
-        '<p class="nota">Sirve para simular, por ejemplo, la superficie según mensura o la de dos parcelas unificadas. El cálculo no descuenta retiros.</p>' +
-        '<div class="calc-in"><label for="calc-sup">Superficie de la parcela</label><span class="unid"><input type="number" id="calc-sup" min="0" step="0.1" value="' + (supCalc || "") + '"><i>m²</i></span>' +
-        '<button class="btn chico" data-acc="sup">Volver a la de Catastro</button></div><div id="calc-out">' + calcHTML(i, supCalc) + "</div>", "Cuánto se podría construir con otra medida");
-      if (z.uso_dom || z.uso_comp || z.uso_cond) d += desp("usos", "Usos según la ordenanza", '<div class="usos-txt">' + usosTexto(z) + "</div>" +
-        (z.patron ? '<p class="nota">Los comercios, talleres e industrias se regulan por el patrón ' + esc(z.patron) + " de la tabla de patrones del Código.</p>" : "") +
-        (afectDe(i).length ? parteAfe(i).replace('<div class="bloque"><h3>Patrón de actividades económicas</h3>', '<div class="afes">') : ""), "Dominantes, complementarios y condicionados");
+      d += desp("ind", "Indicadores urbanísticos", parteInd(i, true), "F.O.S., F.O.T., altura y parcela mínima");
       if (z.caracter) d += desp("car", "Carácter de la zona", '<p class="caracter">' + esc(z.caracter).replace(/\n+/g, "<br>") + "</p>", "Qué busca la ordenanza para este sector");
       var largo2 = function (t) { return t && num(t) == null; };
       var tx = function (t, x) { return x ? "<h4>" + t + "</h4><p>" + esc(x).replace(/\n+/g, "<br>") + "</p>" : ""; };
       var ord = tx("Retiros", z.retiros) + tx("Subdivisión", z.fracc) + (largo2(z.sup_min_txt) ? tx("Superficie mínima de parcela", z.sup_min_txt) : "") +
         (largo2(z.frente_min_txt) ? tx("Frente mínimo de parcela", z.frente_min_txt) : "") + tx("Estacionamiento", z.estac) + tx("F.O.S.", z.fos_txt) + tx("F.O.T.", z.fot_txt) + tx("Alturas", z.altura_txt) +
         (z.extra ? tx("Otros casos", z.extra) : "") +
-        (z.art ? '<p class="nota">' + (/^\d+$/.test(z.art) ? "Art. " + esc(z.art) + " del " : "") + "Código de Urbanización (Ord. 1067/2015).</p>" : "");
-      d += desp("ord", "Texto de la ordenanza", ord ? '<div class="txt-ord">' + ord + "</div>" : "", "Para profesionales: la redacción original");
+        (z.art ? '<p class="nota">' + (/^\d+$/.test(z.art) ? "Art. " + esc(z.art) + " del " : /^[\d.]+$/.test(z.art) ? "Punto " + esc(z.art) + " · " : "") + esc(C.norma || "Código de Urbanización") + ".</p>" : "");
+      d += desp("ord", "Texto de la ordenanza", ord ? '<div class="txt-ord">' + ord + "</div>" : "", "La redacción completa para este patrón");
     }
-    d += desp("datos", "Datos catastrales", '<dl class="datos"><dt>Nomenclatura</dt><dd>' + esc(nomLegible(i)) + "</dd><dt>Cuenta</dt><dd>" + esc(textoPartida(i)) + "</dd>" +
-      (col.des[i] ? "<dt>Designación oficial</dt><dd>" + esc(col.des[i]) + "</dd>" : "") +
-      "<dt>Superficie</dt><dd>" + (col.sup[i] != null ? m2(col.sup[i]) + " según Catastro" : "Sin dato") + "</dd></dl>", "Nomenclatura, cuenta y designación");
+    d += desp("datos", "Datos del plano", '<dl class="datos"><dt>Nomenclatura</dt><dd>' + esc(nomLegible(i)) + "</dd>" + (col.par[i] ? "<dt>Cuenta</dt><dd>" + esc(textoPartida(i)) + "</dd>" : "") +
+      (col.des[i] ? "<dt>" + esc(C.etqDes || "Designación oficial") + "</dt><dd>" + esc(col.des[i]) + "</dd>" : "") +
+      "<dt>Superficie</dt><dd>" + (col.sup[i] != null ? m2(col.sup[i]) + " según el parcelario" : "Sin dato") + "</dd></dl>", "Nomenclatura, dirección y superficie");
     d += desp("qr", "Código QR", '<div class="qr"><img alt="Código QR de la parcela" src="' + qrDe(url) + '"><span>' + esc(url) + "</span></div>", "Para abrir esta ficha desde el celular");
-    d += desp("glos", "¿Qué significa cada término?", glosarioHTML(), "F.O.S., F.O.T., L.M., retiros, planos límite y más");
-    F.innerHTML = h + '<div class="desps">' + d + "</div>";
+    d += desp("glos", "¿Qué significa cada término?", glosarioHTML(), "F.O.S., F.O.T., L.M., retiros y más");
+    return '<div class="desps">' + d + "</div>";
+  }
+  function renderFicha() {
+    var F = $("#ficha");
+    if (sel < 0) return;
+    var i = sel, z = zonaDe(i), h = cabHTML(i);
+    if (z && z.zona) {
+      h += tilesHTML(i);
+      var tabs = [["construir", "Construir"], ["usos", "Usos"], ["tecnico", "Técnico"]];
+      var cuerpo = fichaTab === "usos" ? tabUsos(i) : fichaTab === "tecnico" ? tabTecnico(i) : tabConstruir(i);
+      h += '<section class="sec"><p class="sec-t">3 · En detalle</p><div class="ftabs" role="tablist">' + tabs.map(function (t) {
+        return '<button role="tab" data-ftab="' + t[0] + '" aria-selected="' + (fichaTab === t[0]) + '">' + t[1] + "</button>"; }).join("") +
+        '</div><div class="ftab-c">' + cuerpo + "</div></section>";
+    } else h += '<section class="sec">' + tabTecnico(i) + "</section>";
+    F.innerHTML = h;
+    renderMapaUI();
+  }
+  /* Botones y leyenda del 3D, sobre el mapa */
+  var ley3dAbierta = null;
+  $("#ley3d").addEventListener("toggle", function (e) { if (e.target.classList.contains("ley-d")) ley3dAbierta = e.target.open; }, true);
+  /* En 3D, el encuadre deja lugar a la leyenda (arriba a la izquierda) y a los botones (abajo). */
+  function pad3d() { var w = $("#mapa").clientWidth; return w > 700 ? { top: 70, bottom: 110, left: 340, right: 70 } : { top: 60, bottom: 110, left: 40, right: 60 }; }
+  function renderMapaUI() {
+    var v = sel >= 0 ? volumen(sel) : null, A = $("#acc-mapa"), L = $("#ley3d");
+    if (sel < 0) { A.hidden = true; L.hidden = true; return; }
+    A.hidden = false;
+    A.innerHTML = (v ? '<button class="mbtn' + (ver3d ? " on" : "") + '" data-acc="3d">' + (ver3d ? "Salir del 3D" : "Ver en 3D") + "</button>" : "") +
+      '<button class="mbtn sec" data-acc="imprimir">Imprimir ficha</button><button class="mbtn sec" data-acc="copiar">Copiar enlace</button><span id="msg-copia" role="status"></span>';
+    L.hidden = !(ver3d && v);
+    var abierta = ley3dAbierta != null ? ley3dAbierta : window.innerWidth > 800;
+    L.innerHTML = ver3d && v ? '<details class="ley-d"' + (abierta ? " open" : "") + ">" + volTexto(sel).replace('<p class="ley-t">', '<summary class="ley-t">').replace(/<\/p><ul class="vol">/, '</summary><ul class="vol">') + "</details>" : "";
   }
   $("#ficha").addEventListener("toggle", function (e) { var t = e.target; if (t.dataset && t.dataset.d) abiertos[t.dataset.d] = t.open; }, true);
   $("#ficha").addEventListener("input", function (e) {
     if (e.target.id === "calc-sup") {
       supCalc = parseFloat(e.target.value) || 0; $("#calc-out").innerHTML = calcHTML(sel, supCalc);
-      if (ver3d && $("#vol-txt")) $("#vol-txt").innerHTML = volTexto(sel);
+      renderMapaUI();
       aplicar3d(false);
     }
   });
   $("#ficha").addEventListener("change", function (e) {
     if (e.target.id === "esq") { esq = e.target.checked; var pos = $("#panel").scrollTop; renderFicha(); $("#panel").scrollTop = pos; aplicar3d(false); }
   });
-  $("#ficha").addEventListener("click", function (e) {
+  function accion(e) {
+    var tb = e.target.closest && e.target.closest("[data-ftab]");
+    if (tb) { fichaTab = tb.dataset.ftab; renderFicha(); return; }
     var b = e.target.closest ? e.target.closest("[data-acc]") : e.target, a = b && b.dataset && b.dataset.acc;
+    if (a === "actividades") { activarTab("usos"); return; }
     if (a === "sup") {
       supCalc = col.sup[sel]; $("#calc-sup").value = supCalc; $("#calc-out").innerHTML = calcHTML(sel, supCalc);
-      if (ver3d && $("#vol-txt")) $("#vol-txt").innerHTML = volTexto(sel);
+      renderMapaUI();
     }
     if (a === "3d") { ver3d = !ver3d; var pos = $("#panel").scrollTop; renderFicha(); $("#panel").scrollTop = pos; aplicar3d(true); }
     if (a === "copiar") copiar(urlDe(sel));
     if (a === "ejemplo") { var r = idxNom.get(C.ejemplo); if (r && r.length) seleccionar(r[0]); }
-    if (a === "imprimir") imprimir(sel);
-  });
-  $("#btn-imp").addEventListener("click", function () { if (sel >= 0) imprimir(sel); });
+    if (a === "imprimir" && sel >= 0) imprimir(sel);
+  }
+  $("#ficha").addEventListener("click", accion);
+  $("#acc-mapa").addEventListener("click", accion);
   function copiar(t) {
     var ok = function () { $("#msg-copia").textContent = "Enlace copiado"; setTimeout(function () { var m = $("#msg-copia"); if (m) m.textContent = ""; }, 2500); };
     var viejo = function () {
@@ -650,7 +745,7 @@
     e.push(C.sinZona);
     return e;
   }
-  var COL_USO = { si: "#2e9d5b", cond: "#e3a820", no: "#e9ecef", sd: "#c4b5d6" };
+  var COL_USO = { si: "#2E9D6A", cond: "#F2B84B", no: "#E5E7EB", sd: "#C7CFE0" };
   var b = meta.bbox;
   var map = new maplibregl.Map({
     container: "mapa",
@@ -663,8 +758,8 @@
         sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 19, attribution: "Imágenes: Esri y proveedores" }
       },
       layers: [
-        { id: "fondo", type: "background", paint: { "background-color": "#e9edf0" } },
-        { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.6, "raster-opacity": 0.95 } },
+        { id: "fondo", type: "background", paint: { "background-color": "#F3F8FF" } },
+        { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.75, "raster-opacity": 0.95 } },
         { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } }
       ]
     },
@@ -679,7 +774,7 @@
 
   var afActivas = [];  /* los patrones cubren toda la planta urbana: se prenden desde Capas */
   var filtroAf = function () { return ["in", ["get", "t"], ["literal", afActivas]]; };
-  var exprAf = function () { var e = ["match", ["get", "t"]]; Object.keys(C.afectaciones).forEach(function (k) { e.push(k, C.afectaciones[k].color); }); e.push("#555"); return e; };
+  var exprAf = function () { var e = ["match", ["get", "t"]]; var ks = Object.keys(C.afectaciones); if (!ks.length) return "#555"; ks.forEach(function (k) { e.push(k, C.afectaciones[k].color); }); e.push("#555"); return e; };
 
   map.on("load", function () {
     map.addSource("parcelas", { type: "geojson", data: { type: "FeatureCollection", features: features }, maxzoom: 17, tolerance: 0.25 });
@@ -709,17 +804,16 @@
     sel = i; supCalc = col.sup[i] || 0;
     var LD = ladosDe(i); esqAuto = !!(LD && LD.ok); esq = !!(LD && LD.esquina);
     renderFicha();
-    $("#btn-imp").hidden = false;
     $("#resultados").innerHTML = o.mantenerLista ? $("#resultados").innerHTML : "";
     activarTab("parcela");
     if (map.getSource("sel")) map.getSource("sel").setData({ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: geo[i] } });
     var en3d = ver3d && !!volumen(i);
     aplicar3d(false);
     if (o.volar !== false && geo[i].length) map.fitBounds([[bb[i * 4], bb[i * 4 + 1]], [bb[i * 4 + 2], bb[i * 4 + 3]]],
-      en3d ? { padding: 150, maxZoom: 19.5, pitch: 58, bearing: -25, duration: 900 } : { padding: 70, maxZoom: 18, duration: 700 });
+      en3d ? { padding: pad3d(), maxZoom: 19.5, pitch: 58, bearing: -25, duration: 900 } : { padding: 70, maxZoom: 18, duration: 700 });
     var h = "#" + urlDe(i).split("#")[1];
     if (location.hash !== h) history.replaceState(null, "", h);
-    if (o.volar !== false) $("#panel").scrollTop = 0;
+    if (o.volar !== false) { var P = $("#panel"); P.scrollTop = 0; if (window.innerWidth <= 800) P.scrollTop = Math.max(0, $("#ficha").getBoundingClientRect().top - P.getBoundingClientRect().top - $(".tabs").offsetHeight - 8); }
   }
   function leerHash() {
     var m = /^#(parcela|id|partida)=(.+)$/.exec(location.hash);
@@ -739,21 +833,32 @@
     var tope = 100;
     R.innerHTML = "<p>" + nf(r.length) + " parcelas coinciden" + (r.length > tope ? " (se muestran las primeras " + tope + ")" : "") + '. Elegí una:</p><ul class="lista">' +
       r.slice(0, tope).map(function (i) {
-        return '<li><button data-i="' + i + '"><span>' + esc(nomLegible(i)) + "</span><small>" + (col.des[i] ? esc(col.des[i]) : col.par[i] ? "Cuenta " + esc(textoPartida(i)) : "Sin cuenta") + " · " + esc(distDe(i) || "s/z") + "</small></button></li>";
+        return '<li><button data-i="' + i + '"><span>' + esc(nomLegible(i)) + "</span><small>" + (col.des[i] ? esc(col.des[i]) : col.par[i] ? "Cuenta " + esc(textoPartida(i)) : "Sin dato") + " · " + esc(distDe(i) || "s/z") + "</small></button></li>";
       }).join("") + "</ul>";
   }
   $("#resultados").addEventListener("click", function (e) {
     var bt = e.target.closest("button[data-i]");
     if (bt) seleccionar(parseInt(bt.dataset.i, 10), { mantenerLista: true });
   });
+  var normDir = function (t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim(); };
+  var dirN = col.des.map(function (d) { return " " + normDir(d.split(" · ")[0]).replace(/ \/ /g, " ") + " "; });
   $("#f-partida").addEventListener("submit", function (e) {
     e.preventDefault();
     var q = $("#q").value.trim();
     if (!q) return;
     var limpio = q.toUpperCase().replace(/[\s.\-]/g, "");
     if (idxNom.has(limpio)) return mostrarResultados(idxNom.get(limpio), "");
-    if (/^\d+$/.test(limpio)) return mostrarResultados(idxPar.get(keyPartida(limpio)) || [], "No hay parcelas con la cuenta " + q + ". Probá con la nomenclatura catastral.");
-    mostrarResultados([], "Ingresá el número de cuenta o la nomenclatura de 16 dígitos (solo números), o usá la búsqueda por nomenclatura.");
+    if (/^\d+$/.test(limpio) && idxPar.size) return mostrarResultados(idxPar.get(keyPartida(limpio)) || [], "No hay parcelas con la cuenta " + q + ". Probá con la nomenclatura catastral.");
+    if (/^\d{10,}$/.test(limpio)) { var r0 = []; for (var k0 = 0; k0 < n; k0++) if (col.nom[k0].slice(0, 10) === limpio.slice(0, 10)) r0.push(k0); return mostrarResultados(r0, "No hay parcelas con la nomenclatura " + q + "."); }
+    var qd = normDir(q);
+    if (qd.length >= 3) {
+      var r = [];
+      for (var k = 0; k < n; k++) if (dirN[k].indexOf(" " + qd + " ") >= 0) r.push(k);
+      if (!r.length) for (k = 0; k < n; k++) if (dirN[k].indexOf(qd) >= 0) r.push(k);
+      if (!r.length) { var pal = qd.split(" ").filter(function (w) { return w.length > 1; }); for (k = 0; k < n; k++) if (pal.every(function (w) { return dirN[k].indexOf(w) >= 0; })) r.push(k); }
+      return mostrarResultados(r, "No encontré «" + q + "». Probá solo con el nombre de la calle, sin tildes, o tocá el terreno en el mapa.");
+    }
+    mostrarResultados([], "Escribí una dirección o la nomenclatura del terreno.");
   });
   (function () {
     var cs = {}, ss = {};
@@ -845,19 +950,24 @@
 
   /* ------------------------------------------------------------ pantalla inicial */
   function inicioHTML() {
-    return '<div class="inicio"><h2>¿Qué se puede construir en un terreno?</h2>' +
-      '<p>Esta consulta muestra, para cada terreno de ' + esc(C.localidad || "la localidad") + ', qué permite el Código de Urbanización: cuánto se puede construir, qué hay que dejar libre y para qué actividades se puede usar.</p>' +
-      '<ol class="pasos"><li><span><b>Buscá el terreno</b> con el número de cuenta de la boleta del inmobiliario, o tocalo en el mapa.</span></li>' +
-      '<li><span><b>Leé el resumen</b>: está escrito para que lo entienda cualquier vecino.</span></li>' +
-      '<li><span><b>Abrí los desplegables</b> si necesitás el detalle técnico o el texto de la ordenanza.</span></li></ol>' +
+    return '<div class="inicio"><h2>¿Qué se puede construir en tu terreno?</h2>' +
+      '<p class="lead">Buscá un terreno de ' + esc(C.localidad || "la localidad") + ' y te mostramos cuánto se puede construir, qué hay que dejar libre y para qué se puede usar.</p>' +
+      '<ol class="pasos"><li><span><b>Buscalo</b> ' + esc(C.ayudaBuscar || "con el número de cuenta") + ', o tocalo en el mapa.</span></li>' +
+      '<li><span><b>Mirá lo principal</b>: cuatro respuestas cortas.</span></li>' +
+      '<li><span><b>Pedí el 3D</b> para ver el edificio posible sobre el terreno.</span></li></ol>' +
       (C.ejemplo ? '<button class="btn" data-acc="ejemplo">Ver un terreno de ejemplo</button>' : "") +
-      desp("glos0", "¿Qué significa cada término?", glosarioHTML(), "F.O.S., F.O.T., L.M., retiros, planos límite y más") + "</div>";
+      desp("glos0", "¿Qué significa cada término?", glosarioHTML(), "F.O.S., F.O.T., L.M., retiros y más") + "</div>";
   }
   $("#ficha").innerHTML = inicioHTML();
 
   /* ------------------------------------------------------------ textos fijos */
   $("#titulo").textContent = C.titulo; $("#subtitulo").textContent = C.subtitulo; $("#estado").textContent = C.estado;
   $("#aviso").textContent = C.aviso;
-  $("#version").textContent = "Capa " + meta.version + " · Datos exportados el " + meta.exportado.split("-").reverse().join("/") + " · " + nf(meta.parcelas) + " parcelas";
-  document.title = C.titulo + " · Vicuña Mackenna";
+  $("#version").textContent = "Capa " + meta.version + " · " + (meta.enVivo ? "Datos leídos el " : "Datos descargados el ") + meta.exportado.split("-").reverse().join("/") + " · " + nf(meta.parcelas) + " parcelas";
+  document.title = C.titulo + " · " + (C.localidad || "");
+  if (C.buscarPlaceholder) $("#q").placeholder = C.buscarPlaceholder;
+  if (C.buscarNota) $("#f-partida .nota").textContent = C.buscarNota;
+  $("#q").removeAttribute("inputmode");
+  if (C.desSearch) { var lDes = $("#n-des").parentNode; lDes.firstChild.textContent = C.desSearch; }
+  if (!Object.keys(C.afectaciones).length) { var dAf = $("#c-afect").closest("details"); if (dAf) dAf.hidden = true; }
 })();

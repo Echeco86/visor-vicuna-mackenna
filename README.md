@@ -6,6 +6,11 @@ Visor web para consultar, terreno por terreno, qué permite el Código de Urbani
 
 Es una demostración. Información orientativa: no reemplaza al certificado de uso del suelo ni a la consulta en la oficina municipal.
 
+## Diseño
+Colores y tipografía de la página de la Municipalidad (mvm.gob.ar): turquesa #2DB9BA como acento, petróleo #0A4D69 en botones y en el 3D, azul pizarra #4C6085 para el texto, fondo #F9FBFF y tarjetas blancas con esquinas de 12 px. En textos chicos el turquesa se oscurece a #177A7B para que se lea bien (contraste 5:1). Tipografías: Raleway para títulos y Fira Sans para el texto, las mismas del sitio (Google Fonts; sin internet se usan las del sistema).
+
+La ficha se lee en tres tarjetas: **1 · Tu terreno** (designación, superficie, zona, nomenclatura y cuenta), **2 · Lo principal** (cuánto se puede construir, altura, ocupación y subdivisión) y **3 · En detalle**, con pestañas Construir, Usos (incluye el patrón de actividades económicas) y Técnico. Los botones del 3D, imprimir y copiar enlace, y la leyenda del 3D, están sobre el mapa.
+
 ## Fuentes
 - Zonificación y patrones de actividades económicas: Mapas Córdoba (IDECOR).
 - Parcelario: Catastro de la Provincia de Córdoba (2019). Se publican solo nomenclatura, número de cuenta, designación oficial y superficie.
