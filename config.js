@@ -6,6 +6,7 @@ window.MCD_CONFIG = {
   /* Nomenclatura del terreno que abre el botón «Ver un terreno de ejemplo» de la pantalla inicial. */
   ejemplo: "2406640101100009",
   estado: "Demo · Ord. 1067/2015",
+  norma: "Código de Urbanización (Ord. 1067/2015)",
   aviso: "Demostración elaborada con la zonificación publicada por el municipio en Mapas Córdoba (IDECOR) y el parcelario de Catastro de 2019. Información orientativa: no reemplaza al certificado de uso del suelo ni a la consulta en la oficina municipal.",
 
   /* Dirección pública del sitio. Si queda vacía, los enlaces y el QR usan la dirección desde la que se abre la página. */
